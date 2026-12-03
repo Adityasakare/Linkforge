@@ -1,128 +1,50 @@
 # Linkforge
 
-Linkforge is a full-stack JavaScript application built with **Express.js** for the backend API and **React.js** for the frontend user interface.
+Linkforge is a URL-shortening service with a React client and an Express API. It currently uses in-memory storage for local development.
 
-## Tech stack
-
-- React.js — frontend application
-- Express.js — backend API and server
-- Node.js — JavaScript runtime
-- npm — package management
-
-## Project structure
+## Architecture
 
 ```text
-Linkforge/
-├── client/          # React frontend
-├── server/          # Express backend
-├── .env.example     # Environment variable template
-└── README.md
+client/   React UI: URL form, alias controls, result/copy state
+server/   HTTP API and redirect handler
+tests/    Node test-runner contract tests
 ```
 
-> The directory names above are the recommended structure. Update them if this project uses different names.
+The client calls `POST /api/shorten` and `GET /api/links`. The server owns validation, alias uniqueness, storage, click counts, and redirects.
 
-## Prerequisites
+## API contract
 
-- Node.js 18 or later
-- npm 9 or later
-
-Check your installed versions:
+Create a link:
 
 ```bash
-node --version
-npm --version
+curl -X POST http://localhost:3000/api/shorten \
+  -H 'content-type: application/json' \
+  -d '{"url":"https://example.com/docs","alias":"docs"}'
 ```
 
-## Getting started
+Expected success is `201` with JSON containing `url`, `shortCode`, `shortUrl`, `clicks`, and `createdAt`. Invalid URLs return `400`; an occupied alias returns `409`. `GET /:shortCode` (for example, `/docs`) returns an HTTP redirect whose `Location` is the original URL. Validation errors are JSON with an `error` string.
 
-1. Clone the repository and enter the project directory:
+## Setup and commands
 
-   ```bash
-   git clone <repository-url>
-   cd Linkforge
-   ```
-
-2. Install dependencies for the backend and frontend:
-
-   ```bash
-   cd server && npm install
-   cd ../client && npm install
-   ```
-
-3. Create environment files from the supplied examples, if available:
-
-   ```bash
-   cp server/.env.example server/.env
-   cp client/.env.example client/.env
-   ```
-
-4. Start the backend in one terminal:
-
-   ```bash
-   cd server
-   npm run dev
-   ```
-
-5. Start the React frontend in another terminal:
-
-   ```bash
-   cd client
-   npm start
-   ```
-
-The frontend and backend URLs depend on the project configuration. Common defaults are `http://localhost:3000` for React and `http://localhost:5000` for Express.
-
-## Available scripts
-
-Run these commands from the relevant `client` or `server` directory:
-
-| Command | Purpose |
-| --- | --- |
-| `npm install` | Install dependencies |
-| `npm start` | Start the application |
-| `npm run dev` | Start the application in development mode |
-| `npm test` | Run tests |
-| `npm run build` | Create a production build |
-
-Only scripts defined in each directory's `package.json` are available. Run `npm run` to see the exact scripts configured for the project.
-
-## Environment variables
-
-Keep secrets out of source control. Typical variables may include:
-
-```env
-PORT=5000
-CLIENT_URL=http://localhost:3000
-NODE_ENV=development
-```
-
-Add any database credentials, API keys, JWT secrets, or other application-specific values to a local `.env` file.
-
-## API
-
-The Express server exposes the application's API routes. Once the backend is running, use its configured base URL to access endpoints. Add endpoint documentation here as the API evolves.
-
-## Production
-
-Build the React frontend and run the Express server with production settings:
+Use Node.js 18+:
 
 ```bash
-cd client
-npm run build
-
-cd ../server
-NODE_ENV=production npm start
+npm install
+npm test
 ```
 
-Configure the production environment variables and serve the application behind HTTPS in deployment.
+`npm test` runs the built-in Node test runner against the Express app. Install dependencies in `server/` and `client/`, then use their documented `npm run dev` and `npm run build` scripts. Keep secrets in untracked `.env` files; commit sanitized `.env.example` files only.
 
-## Contributing
+## Test wiring
 
-1. Create a feature branch.
-2. Make focused changes and add tests where appropriate.
-3. Run the relevant test and build commands.
-4. Open a pull request with a clear description of the changes.
+The contract suite is in `tests/url-shortener.contract.test.mjs`. It is dependency-free and skips app tests when no implementation exists. To run it against an exported Express app:
 
-## License
+```bash
+LINKFORGE_APP_MODULE=../server/src/index.js npm test
+```
 
-Add the project license here.
+The module must default-export (or export as `app`/`server`) an Express-compatible app function, without calling `listen()` itself. Tests cover URL validation, generated codes, custom aliases, duplicate aliases, redirects, and the frontend-facing JSON error contract.
+
+## Limitations
+
+Persistence, authentication, rate limiting, analytics, expiration, and production deployment are not defined yet. Add those behaviors with focused tests before relying on Linkforge for public traffic.

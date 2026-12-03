@@ -1,0 +1,11 @@
+{
+  "name": "linkforge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "LINKFORGE_APP_MODULE=../server/src/index.js node --test tests/**/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
